@@ -899,8 +899,8 @@ class TetheredBilayer(BaseGroupInterface):
     sigma: Parameter = field(default_factory=lambda: Parameter(name='bilayer roughness', value=5))
     substrate_rough: Parameter = field(default_factory=lambda: Parameter(name ='substrate roughness', value=5))
     l_tether: Parameter = field(default_factory=lambda: Parameter(name='tether length', value=10))
-    nf_tether: Parameter = field(default_factory=Parameter(name='number fraction tether', value=0.45)) # number fraction of tether molecules in inner leaflet
-    mult_tether: Parameter = field(default_factory=Parameter(name='bME to tether ratio', value=3)) #ratio of bME to tether molecules at surface
+    nf_tether: Parameter = field(default_factory=lambda: Parameter(name='number fraction tether', value=0.45)) # number fraction of tether molecules in inner leaflet
+    mult_tether: Parameter = field(default_factory=lambda: Parameter(name='bME to tether ratio', value=3)) #ratio of bME to tether molecules at surface
 
     substrate_surface: ReferencePoint = field(default_factory=lambda: ReferencePoint(name='substrate_surface', description='surface of substrate'))
     filler_surface: ReferencePoint = field(default_factory=lambda: ReferencePoint(name='filler_surface', description='surface of filler molecule'))
@@ -934,7 +934,7 @@ class TetheredBilayer(BaseGroupInterface):
                 }
 
         self.substrate_surface.set_function(functools.partial(lambda blm: blm.substrate.z + 0.5 * blm.substrate.length, self._molgroup))
-        self.filler_surface.set_function(functools.partial(lambda blm: blm.bme.z + 0.5 * blm.bme.length, self._molgroup))
+        self.filler_surface.set_function(functools.partial(lambda blm: blm.bME.z + 0.5 * blm.bME.length, self._molgroup))
         self.bilayer_center.set_function(self._molgroup.fnGetCenter)
         self.inner_headgroup_bottom.set_function(functools.partial(lambda blm: blm.z_ihc - 0.5 * blm.l_ihc - blm.av_hg1_l, self._molgroup))
         self.inner_headgroup_center.set_function(functools.partial(lambda blm: blm.z_ihc - 0.5 * blm.l_ihc - 0.5 * blm.av_hg1_l, self._molgroup))
