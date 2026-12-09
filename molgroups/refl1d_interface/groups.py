@@ -73,7 +73,7 @@ object, which is accepted wherever a ``Parameter`` is accepted.
 """
 
 from typing import List, Tuple, Callable, Dict, TypedDict, Type, TypeVar
-from dataclasses import dataclass, field, fields
+from dataclasses import MISSING, dataclass, field, fields
 import copy
 import uuid
 import functools
@@ -145,6 +145,8 @@ class MolgroupsInterface:
 
         for f in fields(self):
             if f.type == Parameter:
+                if f.default_factory is MISSING:
+                    raise TypeError(f"Field {f.name!r} requires a default_factory")
                 default_name = f.default_factory().name
                 p = getattr(self, f.name)
                 if hasattr(p, 'name'):
@@ -153,13 +155,15 @@ class MolgroupsInterface:
                         setattr(self, f.name, p)
                 else:
                     setattr(self, f.name, Parameter.default(p, name=f'{self.name} {default_name}'))
-            elif f.type == List[Parameter]:
+            elif f.type == list[Parameter]:
                 plist = getattr(self, f.name)
                 for i, p in enumerate(plist):
                     p = Parameter.default(p, name=f'{self.name} {f.name}{i}')
                     plist[i] = p
                 setattr(self, f.name, plist)
             elif f.type == ReferencePoint:
+                if f.default_factory is MISSING:
+                    raise TypeError(f"Field {f.name!r} requires a default_factory")
                 p: ReferencePoint = getattr(self, f.name)
                 default_name = f.default_factory().name
                 if p.name == default_name:
@@ -230,14 +234,14 @@ class MolgroupsInterface:
 
         return normarea, area, nsl
 
-    def store_profile(self, z: np.ndarray) -> dict:
+    def store_profile(self, z: np.ndarray) -> None:
         """Renders the molecular group and writes to a dict
 
         Args:
             z (np.ndarray): spatial domain on which to render molecular group
 
         Returns:
-            dict: stored profile dictionary
+            no return value
         """
 
         self._stored_profile = self._molgroup.fnWriteGroup2Dict(dict(frac_replacement=1), self.name, z)
