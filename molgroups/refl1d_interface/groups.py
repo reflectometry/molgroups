@@ -155,7 +155,7 @@ class MolgroupsInterface:
                         setattr(self, f.name, p)
                 else:
                     setattr(self, f.name, Parameter.default(p, name=f'{self.name} {default_name}'))
-            elif f.type == List[Parameter]:
+            elif f.type == list[Parameter]:
                 plist = getattr(self, f.name)
                 for i, p in enumerate(plist):
                     p = Parameter.default(p, name=f'{self.name} {f.name}{i}')
@@ -234,14 +234,14 @@ class MolgroupsInterface:
 
         return normarea, area, nsl
 
-    def store_profile(self, z: np.ndarray) -> dict:
+    def store_profile(self, z: np.ndarray) -> None:
         """Renders the molecular group and writes to a dict
 
         Args:
             z (np.ndarray): spatial domain on which to render molecular group
 
         Returns:
-            dict: stored profile dictionary
+            no return value
         """
 
         self._stored_profile = self._molgroup.fnWriteGroup2Dict(dict(frac_replacement=1), self.name, z)
