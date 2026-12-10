@@ -328,6 +328,8 @@ class Bilayer(MolgroupsInterface):
     lipids: List[Lipid] = field(default_factory=list)
     inner_lipid_nf: List[Parameter] = field(default_factory=list)
     outer_lipid_nf: List[Parameter] = field(default_factory=list)
+    inner_hg_volume: List[Parameter] = field(default_factory=list)
+    outer_hg_volume: List[Parameter] = field(default_factory=list)
     startz: Parameter = field(default_factory=lambda: Parameter(name='position of inner hydrophobic interface', value=0.9))
     vf_bilayer: Parameter = field(default_factory=lambda: Parameter(name='volume fraction', value=0.9))
     l_hg1: Parameter = field(default_factory=lambda: Parameter(name='inner headgroup thickness', value=10.0))
@@ -353,6 +355,17 @@ class Bilayer(MolgroupsInterface):
                                  xray_wavelength=self.xray_wavelength,
                                  name=self.name)
 
+        if not self.inner_hg_volume:
+            self.inner_hg_volume = [
+                Parameter(name=f'{self.name} inner headgroup {i} volume', value=hg.vol)
+                for i, hg in enumerate(self._molgroup.headgroups1)
+            ]
+        if not self.outer_hg_volume:
+            self.outer_hg_volume = [
+                Parameter(name=f'{self.name} outer headgroup {i} volume', value=hg.vol)
+                for i, hg in enumerate(self._molgroup.headgroups2)
+            ]
+
         n_lipids = len(self.lipids)
         self._group_names = {f'{self.name} inner headgroups': [f'{self.name}.headgroup1_{i}' for i in range(1, n_lipids + 1)],
                 f'{self.name} inner acyl chains': [f'{self.name}.methylene1_{i}' for i in range(1, n_lipids + 1)] + [f'{self.name}.methyl1_{i}' for i in range(1, n_lipids + 1)],
@@ -373,11 +386,15 @@ class Bilayer(MolgroupsInterface):
 
     def update(self):
 
-        for hg in self._molgroup.headgroups1:
+        for hg, p, is_null in zip(self._molgroup.headgroups1, self.inner_hg_volume, self._molgroup.null_hg1):
             hg.length = self.l_hg1.value
+            if not is_null:
+                hg.vol = p.value
 
-        for hg in self._molgroup.headgroups2:
+        for hg, p, is_null in zip(self._molgroup.headgroups2, self.outer_hg_volume, self._molgroup.null_hg2):
             hg.length = self.l_hg2.value
+            if not is_null:
+                hg.vol = p.value
 
         self._molgroup.fnSet(sigma=self.sigma.value,
             bulknsld=self.bulknsld.value * 1e-6,
@@ -494,6 +511,7 @@ class Monolayer(MolgroupsInterface):
 
     lipids: List[Lipid] = field(default_factory=list)
     lipid_nf: List[Parameter] = field(default_factory=list)
+    hg_volume: List[Parameter] = field(default_factory=list)
     startz: Parameter = field(default_factory=lambda: Parameter(name='position of hydrophobic interface', value=20))
     vf_lipids: Parameter = field(default_factory=lambda: Parameter(name='volume fraction', value=0.9))
     l_lipid: Parameter = field(default_factory=lambda: Parameter(name='acyl chain thickness', value=10.0))
@@ -512,6 +530,12 @@ class Monolayer(MolgroupsInterface):
                                    xray_wavelength=self.xray_wavelength,
                                    name=self.name)
 
+        if not self.hg_volume:
+            self.hg_volume = [
+                Parameter(name=f'{self.name} headgroup {i} volume', value=hg.vol)
+                for i, hg in enumerate(self._molgroup.headgroups2)
+            ]
+
         n_lipids = len(self.lipids)
         self._group_names = {
                 f'{self.name} acyl chains': [f'{self.name}.methylene2_{i}' for i in range(1, n_lipids + 1)] + [f'{self.name}.methyl2_{i}' for i in range(1, n_lipids + 1)],
@@ -528,8 +552,10 @@ class Monolayer(MolgroupsInterface):
 
     def update(self):
 
-        for hg in self._molgroup.headgroups2:
+        for hg, p, is_null in zip(self._molgroup.headgroups2, self.hg_volume, self._molgroup.null_hg2):
             hg.length = self.l_hg.value
+            if not is_null:
+                hg.vol = p.value
 
         self._molgroup.fnSet(sigma=self.sigma.value,
             bulknsld=self.bulknsld.value * 1e-6,
@@ -723,6 +749,8 @@ class SolidSupportedBilayer(BaseGroupInterface):
     lipids: List[Lipid] = field(default_factory=list)
     inner_lipid_nf: List[Parameter] = field(default_factory=list)
     outer_lipid_nf: List[Parameter] = field(default_factory=list)
+    inner_hg_volume: List[Parameter] = field(default_factory=list)
+    outer_hg_volume: List[Parameter] = field(default_factory=list)
     rho_substrate: Parameter = field(default_factory=lambda: Parameter(name='rho substrate', value=2.07))
     rho_siox: Parameter = field(default_factory=lambda: Parameter(name='rho siox', value=3.3))
     l_siox: Parameter = field(default_factory=lambda: Parameter(name='siox thickness', value=0.0))
@@ -753,6 +781,17 @@ class SolidSupportedBilayer(BaseGroupInterface):
                              xray_wavelength=self.xray_wavelength,
                              name=self.name)
 
+        if not self.inner_hg_volume:
+            self.inner_hg_volume = [
+                Parameter(name=f'{self.name} inner headgroup {i} volume', value=hg.vol)
+                for i, hg in enumerate(self._molgroup.headgroups1)
+            ]
+        if not self.outer_hg_volume:
+            self.outer_hg_volume = [
+                Parameter(name=f'{self.name} outer headgroup {i} volume', value=hg.vol)
+                for i, hg in enumerate(self._molgroup.headgroups2)
+            ]
+
         n_lipids = len(self.lipids)
         self._group_names = {'substrate': [f'{self.name}.substrate'],
                 'silicon dioxide': [f'{self.name}.siox'],
@@ -781,11 +820,15 @@ class SolidSupportedBilayer(BaseGroupInterface):
 
         dl_submembrane = 0.0 if self.l_submembrane.value > 0 else -self.l_submembrane.value
 
-        for hg in self._molgroup.headgroups1:
+        for hg, p, is_null in zip(self._molgroup.headgroups1, self.inner_hg_volume, self._molgroup.null_hg1):
             hg.length = self.l_hg1.value - dl_submembrane
+            if not is_null:
+                hg.vol = p.value
 
-        for hg in self._molgroup.headgroups2:
+        for hg, p, is_null in zip(self._molgroup.headgroups2, self.outer_hg_volume, self._molgroup.null_hg2):
             hg.length = self.l_hg2.value
+            if not is_null:
+                hg.vol = p.value
 
         self._molgroup.fnSet(sigma=self.sigma.value,
             bulknsld=self.bulknsld.value * 1e-6,
@@ -890,6 +933,8 @@ class TetheredBilayer(BaseGroupInterface):
     lipids: List[Lipid] = field(default_factory=list)
     inner_lipid_nf: List[Parameter] = field(default_factory=list)
     outer_lipid_nf: List[Parameter] = field(default_factory=list)
+    inner_hg_volume: List[Parameter] = field(default_factory=list)
+    outer_hg_volume: List[Parameter] = field(default_factory=list)
     rho_substrate: Parameter = field(default_factory=lambda: Parameter(name='rho substrate', value=2.07))
     vf_bilayer: Parameter = field(default_factory=lambda: Parameter(name='volume fraction bilayer', value=0.9))
     l_hg1: Parameter = field(default_factory=lambda: Parameter(name='inner headgroup thickness', value=10.0))
@@ -922,6 +967,17 @@ class TetheredBilayer(BaseGroupInterface):
                               xray_wavelength=self.xray_wavelength,
                               name=self.name)
 
+        if not self.inner_hg_volume:
+            self.inner_hg_volume = [
+                Parameter(name=f'{self.name} inner headgroup {i} volume', value=hg.vol)
+                for i, hg in enumerate(self._molgroup.headgroups1)
+            ]
+        if not self.outer_hg_volume:
+            self.outer_hg_volume = [
+                Parameter(name=f'{self.name} outer headgroup {i} volume', value=hg.vol)
+                for i, hg in enumerate(self._molgroup.headgroups2)
+            ]
+
         n_lipids = len(self.lipids)
         self._group_names = {'substrate': [f'{self.name}.substrate'],
                 f'{self.name} bME': [f'{self.name}.bME'],
@@ -949,11 +1005,15 @@ class TetheredBilayer(BaseGroupInterface):
 
         self._molgroup.substrate.length = 2.0 * self.overlap.value
 
-        for hg in self._molgroup.headgroups1:
+        for hg, p, is_null in zip(self._molgroup.headgroups1, self.inner_hg_volume, self._molgroup.null_hg1):
             hg.length = self.l_hg1.value
+            if not is_null:
+                hg.vol = p.value
 
-        for hg in self._molgroup.headgroups2:
+        for hg, p, is_null in zip(self._molgroup.headgroups2, self.outer_hg_volume, self._molgroup.null_hg2):
             hg.length = self.l_hg2.value
+            if not is_null:
+                hg.vol = p.value
 
         self._molgroup.fnSet(sigma=self.sigma.value,
             bulknsld=self.bulknsld.value * 1e-6,
